@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.util.Log;
 
 import com.example.sotpnmain.utils.CryptoUtils;
+import com.example.sotpnmain.utils.TransactionManager;
 
 import org.json.JSONObject;
 
@@ -71,6 +72,14 @@ public class AcceptThread extends Thread {
 
                     Log.d("BALANCE_DEBUG", "Receiver After: " + newBalance);
                     Log.d("SOTPN", "Transaction Verified ✅");
+                    JSONObject txObj = new JSONObject();
+                    txObj.put("senderId", sender);
+                    txObj.put("receiverId", receiver);
+                    txObj.put("amount", amount);
+                    txObj.put("timestamp", timestamp);
+                    txObj.put("type", "CREDIT");
+
+                    TransactionManager.addTransaction(context, txObj);
 
                     new android.os.Handler(context.getMainLooper()).post(() -> {
                         android.widget.Toast.makeText(

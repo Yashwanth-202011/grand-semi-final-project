@@ -1,0 +1,17 @@
+<resources>
+
+    <style name="ModernButton" parent="Widget.AppCompat.Button">
+
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+
+        <item name="android:background">@drawable/bg_button</item>
+
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">16sp</item>
+
+        <item name="android:layout_marginTop">12dp</item>
+
+    </style>
+
+</resources>

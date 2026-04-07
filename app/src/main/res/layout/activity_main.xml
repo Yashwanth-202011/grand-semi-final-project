@@ -20,6 +20,11 @@
         android:layout_marginBottom="30dp"
         android:text="Balance: ₹1000"
         android:textSize="24sp" />
+    <Button
+        android:id="@+id/addMoneyBtn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add Money"/>
 
     <EditText
         android:id="@+id/amountInput"
@@ -32,20 +37,23 @@
         android:id="@+id/sendBtn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Send Money" />
+        style = "@style/ModernButton"
+        android:text="Send"/>
 
     <Button
         android:id="@+id/receiveBtn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:text="Receive Money" />
+        style="@style/ModernButton"
+        android:text="Receive" />
 
     <Button
         android:id="@+id/historyBtn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        style="@style/ModernButton"
         android:text="Transaction History" />
 
 </LinearLayout>

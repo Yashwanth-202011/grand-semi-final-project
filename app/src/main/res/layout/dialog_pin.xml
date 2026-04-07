@@ -1,0 +1,48 @@
+<!-- res/layout/dialog_pin.xml -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:padding="16dp"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <EditText
+        android:id="@+id/pin1"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:inputType="numberPassword"
+        android:maxLength="1"
+        android:gravity="center"
+        android:textSize="18sp"/>
+
+    <EditText
+        android:id="@+id/pin2"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:inputType="numberPassword"
+        android:maxLength="1"
+        android:gravity="center"
+        android:textSize="18sp"/>
+
+    <EditText
+        android:id="@+id/pin3"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:inputType="numberPassword"
+        android:maxLength="1"
+        android:gravity="center"
+        android:textSize="18sp"/>
+
+    <EditText
+        android:id="@+id/pin4"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="8dp"
+        android:inputType="numberPassword"
+        android:maxLength="1"
+        android:gravity="center"
+        android:textSize="18sp"/>
+
+</LinearLayout>

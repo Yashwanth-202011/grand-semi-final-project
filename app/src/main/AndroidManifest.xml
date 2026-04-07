@@ -18,8 +18,9 @@
         android:label="SOTPN"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-
+        <activity android:name=".activities.AddMoneyActivity"/>
         <activity android:name=".activities.DeviceListActivity"/>
+        <activity android:name=".activities.HistoryActivity"/>
 
         <activity
             android:name=".activities.MainActivity"

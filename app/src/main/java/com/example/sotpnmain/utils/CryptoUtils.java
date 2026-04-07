@@ -1,20 +1,25 @@
 package com.example.sotpnmain.utils;
-
-import java.security.MessageDigest;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 public class CryptoUtils {
 
+    private static final String SECRET_KEY = "SOTPN_SECRET_123"; // same on both devices
+
     public static String generateSignature(String data) {
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(data.getBytes());
+            SecretKeySpec key = new SecretKeySpec(SECRET_KEY.getBytes(), "HmacSHA256");
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(key);
 
-            StringBuilder hex = new StringBuilder();
-            for (byte b : hash) {
-                hex.append(String.format("%02x", b));
+            byte[] bytes = mac.doFinal(data.getBytes());
+
+            StringBuilder hash = new StringBuilder();
+            for (byte b : bytes) {
+                hash.append(String.format("%02x", b));
             }
 
-            return hex.toString();
+            return hash.toString();
 
         } catch (Exception e) {
             return "error";

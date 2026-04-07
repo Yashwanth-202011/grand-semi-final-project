@@ -12,14 +12,16 @@ public class transaction {
     public String transactionId;
     public String deviceId;
     public String signature;
+    public String type; // CREDIT or DEBIT
 
-    public transaction(String senderId, String receiverId, int amount, String deviceId) {
+    public transaction(String senderId, String receiverId, int amount, String deviceId, String type) {
         this.senderId = senderId;
         this.receiverId = receiverId;
         this.amount = amount;
         this.timestamp = System.currentTimeMillis();
         this.transactionId = UUID.randomUUID().toString();
         this.deviceId = deviceId;
+        this.type = type;
     }
 
     public JSONObject toJSON() throws Exception {
