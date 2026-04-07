@@ -4,15 +4,15 @@ import com.example.sotpnmain.utils.BalanceManager;
 import com.example.sotpnmain.models.transaction;
 import com.example.sotpnmain.utils.CryptoUtils;
 import com.example.sotpnmain.bluetooth.AcceptThread;
+import com.example.sotpnmain.bluetooth.BluetoothServices;
 
 import android.bluetooth.BluetoothDevice;
+import android.widget.EditText;
 import android.widget.Toast;
 import android.content.Intent;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.content.Context;
-
-import com.example.sotpnmain.bluetooth.BluetoothServices;
 
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
@@ -31,13 +31,12 @@ import com.example.sotpnmain.R;
 public class MainActivity extends AppCompatActivity {
 
     BluetoothServices bluetoothService;
-
     TextView deviceIdText, balanceText;
     Button sendBtn, receiveBtn, historyBtn;
 
     BluetoothAdapter bluetoothAdapter;
 
-    // 🔥 Broadcast Receiver for real-time balance update
+    // 🔥 Broadcast Receiver
     private BroadcastReceiver balanceReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -60,28 +59,51 @@ public class MainActivity extends AppCompatActivity {
         bluetoothService = new BluetoothServices();
         bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
 
+        // ✅ Bluetooth support check
+        if (bluetoothAdapter == null) {
+            Toast.makeText(this, "Bluetooth not supported ❌", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        // ✅ Enable Bluetooth if OFF
+        if (!bluetoothAdapter.isEnabled()) {
+            Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
+            startActivity(enableBtIntent);
+        }
+
         requestPermissions();
 
-        // 🔹 Device ID
         String deviceId = Settings.Secure.getString(
                 getContentResolver(),
                 Settings.Secure.ANDROID_ID
         );
         deviceIdText.setText("Device ID: " + deviceId);
 
-        // 🔹 Initial balance
         updateBalanceUI();
 
-        // 🔥 Register BroadcastReceiver
-        registerReceiver(balanceReceiver, new IntentFilter("BALANCE_UPDATED"));
+        BalanceManager.setBalanceListener(newBalance ->
+                runOnUiThread(() ->
+                        balanceText.setText("Balance: ₹" + newBalance))
+        );
 
-        // 🔹 Send button
+        balanceText.setText("Balance: ₹" + BalanceManager.getBalance(this));
+
+        // ✅ Safe receiver registration
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(balanceReceiver,
+                    new IntentFilter("BALANCE_UPDATED"),
+                    RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(balanceReceiver,
+                    new IntentFilter("BALANCE_UPDATED"));
+        }
+
         sendBtn.setOnClickListener(v -> {
             Intent intent = new Intent(this, DeviceListActivity.class);
             startActivityForResult(intent, 1);
         });
 
-        // 🔹 Receive button
         receiveBtn.setOnClickListener(v -> {
             new Thread(() -> {
                 try {
@@ -97,25 +119,24 @@ public class MainActivity extends AppCompatActivity {
             }).start();
         });
 
-        // 🔹 History button
         historyBtn.setOnClickListener(v ->
                 Toast.makeText(this, "History clicked", Toast.LENGTH_SHORT).show());
     }
 
-    // 🔹 Update UI balance
     private void updateBalanceUI() {
         int balance = BalanceManager.getBalance(this);
         balanceText.setText("Balance: ₹" + balance);
     }
 
+    // ✅ FULL FIXED permissions
     private void requestPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             ActivityCompat.requestPermissions(this, new String[]{
                     Manifest.permission.BLUETOOTH_CONNECT,
                     Manifest.permission.BLUETOOTH_SCAN,
-                    Manifest.permission.ACCESS_FINE_LOCATION
+                    Manifest.permission.BLUETOOTH_ADVERTISE
             }, 1);
-        } else {
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             ActivityCompat.requestPermissions(this, new String[]{
                     Manifest.permission.ACCESS_FINE_LOCATION
             }, 1);
@@ -125,8 +146,15 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // 🔥 Prevent memory leak
-        unregisterReceiver(balanceReceiver);
+
+        try {
+            unregisterReceiver(balanceReceiver);
+        } catch (Exception ignored) {}
+
+        // ✅ Stop Bluetooth service safely
+        if (bluetoothService != null) {
+            bluetoothService.stop();
+        }
     }
 
     @Override
@@ -134,13 +162,40 @@ public class MainActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 1 && resultCode == RESULT_OK) {
+
             BluetoothDevice device = data.getParcelableExtra("device");
+            if (device == null) return;
+
+            // ✅ Prevent NULL crash
+            EditText amountInput = findViewById(R.id.amountInput);
+            if (amountInput == null) {
+                Toast.makeText(this, "Amount input not found ❌", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String input = amountInput.getText().toString();
+
+            if (input.isEmpty() || !input.matches("\\d+")) {
+                Toast.makeText(this, "Enter valid amount", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int amount = Integer.parseInt(input);
+            int currentBalance = BalanceManager.getBalance(this);
+
+            if (currentBalance < amount) {
+                Toast.makeText(this, "Insufficient Balance ❌", Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             new Thread(() -> {
                 try {
-                    String senderId = "userA";
-                    String receiverId = "userB";
-                    int amount = 100;
+                    String senderId = Settings.Secure.getString(
+                            getContentResolver(),
+                            Settings.Secure.ANDROID_ID
+                    );
+
+                    String receiverId = device.getAddress();
                     String deviceModel = android.os.Build.MODEL;
 
                     transaction tx = new transaction(senderId, receiverId, amount, deviceModel);
@@ -150,25 +205,17 @@ public class MainActivity extends AppCompatActivity {
 
                     String json = tx.toJSON().toString();
 
-                    int currentBalance = BalanceManager.getBalance(this);
+                    bluetoothService.connect(device);
 
-                    Log.d("BALANCE_DEBUG", "Before Send: " + currentBalance);
-
-                    if (currentBalance < amount) {
-                        runOnUiThread(() ->
-                                Toast.makeText(this, "Insufficient Balance ❌", Toast.LENGTH_SHORT).show());
-                        return;
+                    // ✅ SAFE WAIT (instead of fixed sleep)
+                    while (!bluetoothService.isConnected()) {
+                        Thread.sleep(100);
                     }
 
-                    // 🔥 Send first
-                    bluetoothService.connect(device);
                     bluetoothService.sendData(json);
 
-                    // 🔥 Deduct after send
                     int newBalance = currentBalance - amount;
                     BalanceManager.updateBalance(this, newBalance);
-
-                    Log.d("BALANCE_DEBUG", "After Deduction: " + newBalance);
 
                     runOnUiThread(() -> {
                         Toast.makeText(this, "Transaction Sent ✅", Toast.LENGTH_SHORT).show();
@@ -177,6 +224,7 @@ public class MainActivity extends AppCompatActivity {
 
                 } catch (Exception e) {
                     Log.e("TX_ERROR", e.toString());
+                    e.printStackTrace();
 
                     runOnUiThread(() ->
                             Toast.makeText(this, "Send Failed ❌", Toast.LENGTH_SHORT).show());

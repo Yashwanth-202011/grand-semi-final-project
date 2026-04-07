@@ -1,6 +1,7 @@
 package com.example.sotpnmain.bluetooth;
 
 import android.bluetooth.BluetoothAdapter;
+
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 
@@ -32,6 +33,21 @@ public class BluetoothServices {
         if (socket != null) {
             OutputStream os = socket.getOutputStream();
             os.write(message.getBytes());
+        }
+    }
+
+    public boolean isConnected() {
+        return socket != null && socket.isConnected();
+    }
+
+    public void stop() {
+        try {
+            if (socket != null) {
+                socket.close();
+                socket = null;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }
