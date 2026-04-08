@@ -43,3 +43,17 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     implementation("com.google.android.material:material:1.11.0")
 }
+
+tasks.register<Javadoc>("javadoc") {
+    source = android.sourceSets.getByName("main").java.srcDirs
+    classpath += project.files(android.getBootClasspath().join(File.pathSeparator))
+    setDestinationDir(file("${project.buildDir}/outputs/javadoc"))
+    options {
+        (this as StandardJavadocDocletOptions).apply {
+            links("https://developer.android.com/reference")
+            links("https://docs.oracle.com/javase/8/docs/api/")
+            addStringOption("Xdoclint:none", "-quiet")
+            encoding = "UTF-8"
+        }
+    }
+}
